@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Coquette Tic Tac Toe 🎀</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Quicksand:wght@300..700&display=swap');
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: 'Quicksand', ui-sans-serif, system-ui, sans-serif;
+    background-color: #fff0f3;
+    background-image: radial-gradient(#ffc2d1 2.5px, transparent 2.5px);
+    background-size: 32px 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 16px;
+    transition: background-color 0.5s ease;
+    position: relative;
+    overflow-x: hidden;
+  }
+  body.theme-cream {
+    background-color: #fffbf5;
+    background-image: radial-gradient(#ebd1b0 2.5px, transparent 2.5px);
+  }
+  body.theme-lavender {
+    background-color: #fcf8ff;
+    background-image: radial-gradient(#ebd0ff 2.5px, transparent 2.5px);
+  }
+
+  .float-deco {
+    position: fixed;
+    pointer-events: none;
+    user-select: none;
+    opacity: 0.18;
+    animation: float 6s ease-in-out infinite;
+    z-index: 0;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-10px) rotate(5deg); }
+  }
+
+  header { text-align: center; z-index: 1; margin-bottom: 20px; position: relative; width: 100%; max-width: 640px; }
+  .top-controls {
+    position: absolute;
+    top: -6px; right: 0;
+    display: flex; gap: 8px; align-items: center;
+  }
+  .theme-dot {
+    width: 18px; height: 18px; border-radius: 999px; border: 2px solid transparent;
+    cursor: pointer; transition: all 0.2s ease; opacity: 0.7;
+  }
+  .theme-dot.active { transform: scale(1.15); opacity: 1; border-color: currentColor; box-shadow: 0 0 0 3px rgba(0,0,0,0.05); }
+  .theme-dot.pink { background: #f48fb1; color: #ad1457; }
+  .theme-dot.cream { background: #ebd1b0; color: #af704c; }
+  .theme-dot.lavender { background: #c084fc; color: #7e22ce; }
+
+  .sound-btn {
+    width: 34px; height: 34px; border-radius: 999px; border: 2px solid #ffc2d1;
+    background: #ffe5ec; color: #ad1457; font-size: 15px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-style: italic; font-weight: 400; letter-spacing: 0.06em;
+    font-size: clamp(28px, 5vw, 42px);
+    margin: 8px 0 4px; color: var(--primary);
+  }
+  .subtitle {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.35em; font-weight: 700;
+    color: var(--accent);
+  }
+  .rule {
+    height: 1px; width: 140px; margin: 10px auto; background: var(--border);
+  }
+
+  main { width: 100%; max-width: 420px; z-index: 1; }
+
+  .card {
+    background: #fff; border: 1px solid var(--border); border-radius: 32px;
+    padding: 24px; box-shadow: 0 20px 50px rgba(251,111,146,0.12);
+    position: relative;
+  }
+
+  label.field-label {
+    display: block; text-align: center; font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.2em; color: var(--primary); margin-bottom: 8px;
+  }
+
+  .mode-grid, .diff-grid { display: grid; gap: 8px; margin-bottom: 18px; }
+  .mode-grid { grid-template-columns: 1fr 1fr; }
+  .diff-grid { grid-template-columns: 1fr 1fr 1fr; }
+
+  .choice-btn {
+    background: #fff; border: 1px solid var(--border-light); border-radius: 16px;
+    padding: 10px 6px; font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--primary); cursor: pointer; opacity: 0.6;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    transition: all 0.15s ease;
+  }
+  .choice-btn .emoji { font-size: 18px; }
+  .choice-btn.active {
+    opacity: 1; border-color: var(--primary); box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+  }
+
+  .player-box {
+    background: var(--border-light-20); border: 1px solid var(--border-light); border-radius: 18px;
+    padding: 14px; margin-bottom: 14px;
+  }
+  .player-box .head { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.15em; color: var(--primary); margin-bottom: 8px; }
+  .player-box input {
+    width: 100%; border: 1px solid var(--border); border-radius: 12px; padding: 7px 10px;
+    font-size: 12px; color: var(--primary); font-family: inherit; margin-bottom: 10px;
+  }
+  .token-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+  .token-btn {
+    flex-shrink: 0; width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--border-light);
+    background: rgba(255,255,255,0.6); font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    opacity: 0.6; transition: all 0.15s ease;
+  }
+  .token-btn.active { opacity: 1; border-color: var(--primary); background: #fff; transform: scale(1.05); box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .token-btn:disabled { opacity: 0.15; cursor: not-allowed; }
+
+  .start-btn, .primary-btn {
+    width: 100%; padding: 14px; background: #fff; border: 1px solid var(--border); border-radius: 999px;
+    text-transform: uppercase; font-size: 11px; letter-spacing: 0.3em; font-weight: 700; color: var(--primary);
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .primary-btn.solid { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .back-btn {
+    display: flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase;
+    background: #fff; border: 1px solid var(--border); color: var(--primary); border-radius: 999px; padding: 6px 12px; cursor: pointer;
+  }
+  .mode-pill {
+    font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.15em;
+    background: #fff; border: 1px solid var(--border-light); color: var(--accent); border-radius: 999px; padding: 4px 10px;
+  }
+
+  .scoreboard { display: grid; grid-template-columns: 1fr auto 1fr; background: #fff; border: 1px solid var(--border-light);
+    border-radius: 16px; padding: 12px; margin-bottom: 14px; text-align: center; align-items: center; }
+  .score-col .avatar { width: 40px; height: 40px; border-radius: 999px; border: 1px solid var(--border-light); background: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 20px; margin: 0 auto; }
+  .score-col .name { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent);
+    margin-top: 4px; max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: auto; margin-right: auto; }
+  .score-col .num { font-family: 'Playfair Display', serif; font-style: italic; font-size: 20px; font-weight: 600; color: var(--primary); margin-top: 2px; }
+  .ties-col { border-left: 1px solid var(--border-light-40); border-right: 1px solid var(--border-light-40); padding: 4px 0; }
+  .ties-col .label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.15em; color: var(--primary); }
+  .ties-col .num { color: var(--accent); }
+
+  .status-banner { text-align: center; margin-bottom: 18px; }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--border-light);
+    border-radius: 999px; padding: 6px 16px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--primary);
+  }
+  .status-pill .dot { width: 6px; height: 6px; border-radius: 999px; background: var(--primary); animation: ping 1.2s ease-in-out infinite; }
+  @keyframes ping { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .status-result { border: 1px solid var(--border); border-radius: 16px; padding: 10px; background: var(--border-light-20); }
+  .status-result .title { font-family: 'Playfair Display', serif; font-style: italic; font-size: 16px; font-weight: 700; color: var(--primary); }
+  .status-result .sub { font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.15em; color: var(--accent); display: block; margin-top: 2px; }
+
+  .board-wrap { display: flex; justify-content: center; margin-bottom: 20px; position: relative; }
+  .board {
+    background: #fff; border: 1px solid var(--border); border-radius: 26px; padding: 12px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: 100%; max-width: 300px; aspect-ratio: 1;
+    box-shadow: 0 15px 40px rgba(251,111,146,0.08);
+  }
+  .cell {
+    background: transparent; border: none; font-size: 34px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; border-radius: 8px; position: relative;
+  }
+  .cell:not(:nth-child(3n)) { border-right: 2px solid var(--border-light); }
+  .cell:nth-child(n+1):nth-child(-n+6) { border-bottom: 2px solid var(--border-light); }
+  .cell.win { background: var(--border-light-80); }
+  .cell:disabled { cursor: default; }
+
+  .actions { display: flex; gap: 10px; }
+  .actions .primary-btn { flex: 1; font-size: 10px; padding: 12px; }
+
+  .mascot-box {
+    margin-top: 18px; display: flex; align-items: center; gap: 14px; background: rgba(255,240,243,0.95);
+    border: 2px solid #fbcfe8; border-radius: 24px; padding: 14px 18px; max-width: 420px;
+  }
+  .mascot-box .bunny { font-size: 44px; flex-shrink: 0; }
+  .mascot-box .name { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.15em; color: #f48fb1; margin-bottom: 2px; }
+  .mascot-box .msg { font-size: 13px; color: #9d174d; line-height: 1.4; font-weight: 500; }
+
+  footer { margin-top: 22px; text-align: center; z-index: 1; }
+  footer .sep { display: flex; align-items: center; gap: 8px; width: 180px; opacity: 0.3; margin: 0 auto 8px; }
+  footer .sep .line { height: 1px; flex: 1; background: var(--primary); }
+  footer .row { display: flex; justify-content: center; gap: 14px; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.2em; color: var(--accent); }
+  footer button { background: none; border: none; font: inherit; color: inherit; cursor: pointer; text-transform: uppercase; font-weight: 700; letter-spacing: 0.2em; }
+
+  .confetti-piece {
+    position: fixed; top: -20px; font-size: 20px; pointer-events: none; z-index: 40;
+    animation: fall linear forwards;
+  }
+  @keyframes fall {
+    to { transform: translateY(110vh) rotate(360deg); opacity: 0.2; }
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<span class="float-deco" style="left:5%; top:20%; font-size:26px;">🎀</span>
+<span class="float-deco" style="right:8%; top:32%; font-size:32px;">💖</span>
+<span class="float-deco" style="left:8%; bottom:22%; font-size:22px;">🍒</span>
+<span class="float-deco" style="right:6%; bottom:14%; font-size:26px;">🌸</span>
+
+<header>
+  <div class="top-controls">
+    <div style="display:flex; gap:6px; background:rgba(255,255,255,0.7); border:1px solid #fbcfe8; border-radius:999px; padding:5px;">
+      <div class="theme-dot pink active" data-theme="pink" title="Princess Pink"></div>
+      <div class="theme-dot cream" data-theme="cream" title="Victorian Cream"></div>
+      <div class="theme-dot lavender" data-theme="lavender" title="Lovely Lavender"></div>
+    </div>
+    <button class="sound-btn" id="soundToggle" title="Mute chimes">🔊</button>
+  </div>
+  <div style="color: var(--primary);">
+    <svg width="50" height="34" viewBox="0 0 60 40" fill="currentColor">
+      <path d="M30 20C30 20 10 0 5 10C0 20 15 25 30 20Z" />
+      <path d="M30 20C30 20 50 0 55 10C60 20 45 25 30 20Z" />
+      <circle cx="30" cy="20" r="4" />
+      <path d="M28 20L20 35M32 20L40 35" stroke="currentColor" stroke-width="2" />
+    </svg>
+  </div>
+  <h1>Le Tic Tac Toe</h1>
+  <div class="rule"></div>
+  <p class="subtitle">A Coquette Collection Edition</p>
+</header>
+
+<main>
+  <!-- MENU VIEW -->
+  <section class="card" id="menuView">
+    <div style="text-align:center; margin-bottom: 16px;">
+      <span style="font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.2em; color:var(--accent); display:block; margin-bottom:4px;">✨ Sweet Princess Arcade ✨</span>
+      <h2 style="font-family:'Playfair Display',serif; font-style:italic; font-size:22px; color:var(--primary); margin:0;">Darling Match 🩰</h2>
+    </div>
+
+    <label class="field-label">💝 Choose Play Mode</label>
+    <div class="mode-grid">
+      <button class="choice-btn active" id="modeBotBtn" data-mode="vs-bot"><span class="emoji">🐰</span><span>VS Lulu's Bot</span></button>
+      <button class="choice-btn" id="modeLocalBtn" data-mode="local-2p"><span class="emoji">👭</span><span>Pass & Play</span></button>
+    </div>
+
+    <div id="difficultyBlock">
+      <label class="field-label">🍰 Bot Sweetness</label>
+      <div class="diff-grid">
+        <button class="choice-btn active" data-diff="easy">🍭 Easy</button>
+        <button class="choice-btn" data-diff="medium">🍰 Medium</button>
+        <button class="choice-btn" data-diff="hard">👑 Hard</button>
+      </div>
+    </div>
+
+    <div class="player-box">
+      <div class="head">🌸 Player 1 (You)</div>
+      <input type="text" id="p1Name" maxlength="14" value="Princess" placeholder="Enter Name" />
+      <div class="token-row" id="p1Tokens"></div>
+    </div>
+
+    <div class="player-box">
+      <div class="head" id="p2Label">🌸 Your Opponent</div>
+      <input type="text" id="p2Name" maxlength="14" value="Cupid Bot" placeholder="Enter Opponent Name" disabled />
+      <div class="token-row" id="p2Tokens"></div>
+    </div>
+
+    <button class="start-btn" id="startBtn">🎀 Commencer 🎀</button>
+  </section>
+
+  <!-- PLAYING VIEW -->
+  <section class="card hidden" id="playView">
+    <div class="top-bar">
+      <button class="back-btn" id="backBtn">← Le Config</button>
+      <div class="mode-pill" id="modePill">🤖 Vs Bot (easy)</div>
+    </div>
+
+    <div class="scoreboard">
+      <div class="score-col">
+        <div class="avatar" id="scoreP1Avatar">🎀</div>
+        <div class="name" id="scoreP1Name">Princess</div>
+        <div class="num" id="scoreP1Num">00</div>
+      </div>
+      <div class="ties-col">
+        <div class="label">Ties</div>
+        <div class="num" id="scoreTiesNum">00</div>
+      </div>
+      <div class="score-col">
+        <div class="avatar" id="scoreP2Avatar">💖</div>
+        <div class="name" id="scoreP2Name">Cupid Bot</div>
+        <div class="num" id="scoreP2Num">00</div>
+      </div>
+    </div>
+
+    <div class="status-banner" id="statusBanner"></div>
+
+    <div class="board-wrap">
+      <div class="board" id="board"></div>
+    </div>
+
+    <div class="actions">
+      <button class="primary-btn" id="resetRoundBtn">↺ Recommencer</button>
+      <button class="primary-btn solid hidden" id="newMatchBtn">🎀 New Match</button>
+    </div>
+  </section>
+
+  <div class="mascot-box">
+    <div class="bunny">🐰</div>
+    <div>
+      <div class="name">Lulu the Bunny</div>
+      <div class="msg" id="mascotMsg">Welcome, darling! Design your perfect sweet players and let the fun begin! 🌸</div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="sep"><div class="line"></div><span style="font-size:10px;">🎀</span><div class="line"></div></div>
+  <div class="row">
+    <span>© La Collection 2026</span>
+    <span>•</span>
+    <button id="resetScoresBtn">↻ Effacer Scores</button>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- Data ----------
+  var SYMBOLS = [
+    { type: 'bow', emoji: '🎀' },
+    { type: 'heart', emoji: '💖' },
+    { type: 'cherry', emoji: '🍒' },
+    { type: 'blossom', emoji: '🌸' },
+    { type: 'strawberry', emoji: '🍓' },
+    { type: 'tiara', emoji: '👑' },
+  ];
+
+  var THEMES = {
+    pink: { primary: '#fb6f92', accent: '#ff8fab', border: '#ffc2d1', borderLight: '#ffe5ec' },
+    cream: { primary: '#af704c', accent: '#c99c75', border: '#ebd1b0', borderLight: '#f5e7d3' },
+    lavender: { primary: '#9333ea', accent: '#c084fc', border: '#ebd0ff', borderLight: '#f3e8ff' },
+  };
+
+  var WIN_PATTERNS = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+
+  // ---------- State ----------
+  var state = {
+    theme: 'pink',
+    status: 'menu', // menu | playing | win | draw
+    gameMode: 'vs-bot',
+    difficulty: 'easy',
+    player1: { name: 'Princess', symbol: 'bow' },
+    player2: { name: 'Cupid Bot', symbol: 'heart' },
+    board: Array(9).fill(null),
+    turn: 'player1',
+    winningLine: null,
+    winnerName: '',
+    isBotThinking: false,
+    scores: { player1: 0, player2: 0, ties: 0 },
+    muted: false,
+  };
+
+  // ---------- Audio ----------
+  var audioCtx = null;
+  function getCtx() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function tone(freq, start, dur, type, gainPeak) {
+    var ctx = getCtx();
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(gainPeak || 0.12, start + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(start); osc.stop(start + dur + 0.02);
+  }
+  function playClick() { if (state.muted) return; try { var now = getCtx().currentTime; tone(659.25, now, 0.15, 'sine', 0.15); } catch(e){} }
+  function playSparkle() { if (state.muted) return; try { var now = getCtx().currentTime; [523.25,659.25,783.99,1046.5].forEach(function(f,i){ tone(f, now + i*0.06, 0.25, 'triangle', 0.1); }); } catch(e){} }
+  function playWin() { if (state.muted) return; try { var now = getCtx().currentTime; [523.25,587.33,659.25,783.99,880,1046.5,1318.51].forEach(function(f,i){ tone(f, now + i*0.08, 0.4, 'sine', 0.12); }); } catch(e){} }
+  function playDraw() { if (state.muted) return; try { var now = getCtx().currentTime; [440,554.37].forEach(function(f,i){ tone(f, now + i*0.1, 0.35, 'sine', 0.12); }); } catch(e){} }
+  function playReset() { if (state.muted) return; try { var now = getCtx().currentTime; tone(880, now, 0.25, 'triangle', 0.08); } catch(e){} }
+
+  // ---------- Storage ----------
+  function loadScores() {
+    try {
+      var saved = localStorage.getItem('coquette_ttt_scores');
+      if (saved) state.scores = JSON.parse(saved);
+    } catch (e) {}
+  }
+  function saveScores() {
+    try { localStorage.setItem('coquette_ttt_scores', JSON.stringify(state.scores)); } catch (e) {}
+  }
+
+  // ---------- Bot logic (minimax) ----------
+  function checkWin(board) {
+    for (var i = 0; i < WIN_PATTERNS.length; i++) {
+      var p = WIN_PATTERNS[i], a = p[0], b = p[1], c = p[2];
+      if (board[a] && board[a] === board[b] && board[a] === board[c]) return { winner: board[a], pattern: p };
+    }
+    return null;
+  }
+  function isMovesLeft(board) { return board.some(function (c) { return c === null; }); }
+  function evaluate(board, botSymbol, playerSymbol) {
+    for (var i = 0; i < WIN_PATTERNS.length; i++) {
+      var p = WIN_PATTERNS[i], a = p[0], b = p[1], c = p[2];
+      if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+        if (board[a] === botSymbol) return 10;
+        if (board[a] === playerSymbol) return -10;
+      }
+    }
+    return 0;
+  }
+  function minimax(board, depth, isMax, botSymbol, playerSymbol, alpha, beta) {
+    var score = evaluate(board, botSymbol, playerSymbol);
+    if (score === 10) return score - depth;
+    if (score === -10) return score + depth;
+    if (!isMovesLeft(board)) return 0;
+
+    if (isMax) {
+      var best = -1000;
+      for (var i = 0; i < 9; i++) {
+        if (board[i] === null) {
+          board[i] = botSymbol;
+          best = Math.max(best, minimax(board, depth + 1, false, botSymbol, playerSymbol, alpha, beta));
+          board[i] = null;
+          alpha = Math.max(alpha, best);
+          if (beta <= alpha) break;
+        }
+      }
+      return best;
+    } else {
+      var worst = 1000;
+      for (var j = 0; j < 9; j++) {
+        if (board[j] === null) {
+          board[j] = playerSymbol;
+          worst = Math.min(worst, minimax(board, depth + 1, true, botSymbol, playerSymbol, alpha, beta));
+          board[j] = null;
+          beta = Math.min(beta, worst);
+          if (beta <= alpha) break;
+        }
+      }
+      return worst;
+    }
+  }
+  function getBestMove(board, botSymbol, playerSymbol) {
+    var bestVal = -1000, bestMove = -1;
+    for (var i = 0; i < 9; i++) {
+      if (board[i] === null) {
+        board[i] = botSymbol;
+        var moveVal = minimax(board, 0, false, botSymbol, playerSymbol, -1000, 1000);
+        board[i] = null;
+        if (moveVal > bestVal) { bestVal = moveVal; bestMove = i; }
+      }
+    }
+    return bestMove;
+  }
+  function getRandomMove(board) {
+    var avail = board.map(function (c, i) { return c === null ? i : null; }).filter(function (v) { return v !== null; });
+    if (avail.length === 0) return -1;
+    return avail[Math.floor(Math.random() * avail.length)];
+  }
+  function checkWinOrBlock(board, symbol) {
+    for (var i = 0; i < WIN_PATTERNS.length; i++) {
+      var p = WIN_PATTERNS[i], a = p[0], b = p[1], c = p[2];
+      if (board[a] === symbol && board[b] === symbol && board[c] === null) return c;
+      if (board[a] === symbol && board[c] === symbol && board[b] === null) return b;
+      if (board[b] === symbol && board[c] === symbol && board[a] === null) return a;
+    }
+    return -1;
+  }
+  function getBotMove(board, botSymbol, playerSymbol, difficulty) {
+    if (board.filter(function (c) { return c === null; }).length === 0) return -1;
+
+    if (difficulty === 'easy') {
+      if (Math.random() > 0.3) return getRandomMove(board);
+      var w = checkWinOrBlock(board, botSymbol); if (w !== -1) return w;
+      var bl = checkWinOrBlock(board, playerSymbol); if (bl !== -1) return bl;
+      return getRandomMove(board);
+    }
+    if (difficulty === 'medium') {
+      if (Math.random() > 0.6) return getRandomMove(board);
+      return getBestMove(board, botSymbol, playerSymbol);
+    }
+    return getBestMove(board, botSymbol, playerSymbol);
+  }
+
+  // ---------- Rendering ----------
+  var el = {};
+  ['menuView','playView','modeBotBtn','modeLocalBtn','difficultyBlock','p1Name','p2Name','p1Tokens','p2Tokens',
+   'p2Label','startBtn','backBtn','modePill','scoreP1Avatar','scoreP1Name','scoreP1Num','scoreP2Avatar','scoreP2Name',
+   'scoreP2Num','scoreTiesNum','statusBanner','board','resetRoundBtn','newMatchBtn','mascotMsg','soundToggle','resetScoresBtn']
+   .forEach(function (id) { el[id] = document.getElementById(id); });
+
+  function applyTheme() {
+    var t = THEMES[state.theme];
+    document.documentElement.style.setProperty('--primary', t.primary);
+    document.documentElement.style.setProperty('--accent', t.accent);
+    document.documentElement.style.setProperty('--border', t.border);
+    document.documentElement.style.setProperty('--border-light', t.borderLight);
+    document.documentElement.style.setProperty('--border-light-20', t.borderLight + '20');
+    document.documentElement.style.setProperty('--border-light-40', t.borderLight + '40');
+    document.documentElement.style.setProperty('--border-light-80', t.borderLight + '80');
+    document.body.className = state.theme === 'pink' ? '' : 'theme-' + state.theme;
+    document.querySelectorAll('.theme-dot').forEach(function (d) {
+      d.classList.toggle('active', d.dataset.theme === state.theme);
+    });
+  }
+
+  function renderTokenRow(container, forPlayer) {
+    container.innerHTML = '';
+    SYMBOLS.forEach(function (s) {
+      var btn = document.createElement('button');
+      btn.className = 'token-btn';
+      btn.textContent = s.emoji;
+      var current = forPlayer === 1 ? state.player1.symbol : state.player2.symbol;
+      if (current === s.type) btn.classList.add('active');
+      if (forPlayer === 2 && state.player1.symbol === s.type) btn.disabled = true;
+      btn.title = s.type;
+      btn.onclick = function () {
+        playClick();
+        if (forPlayer === 1) state.player1.symbol = s.type; else state.player2.symbol = s.type;
+        renderTokenRow(el.p1Tokens, 1);
+        renderTokenRow(el.p2Tokens, 2);
+      };
+      container.appendChild(btn);
+    });
+  }
+
+  function mascot(msg) { el.mascotMsg.textContent = msg; }
+
+  function updateModeButtons() {
+    el.modeBotBtn.classList.toggle('active', state.gameMode === 'vs-bot');
+    el.modeLocalBtn.classList.toggle('active', state.gameMode === 'local-2p');
+    el.difficultyBlock.classList.toggle('hidden', state.gameMode !== 'vs-bot');
+    el.p2Label.textContent = state.gameMode === 'vs-bot' ? '🌸 Your Opponent' : '🌸 Player 2';
+    el.p2Name.disabled = state.gameMode === 'vs-bot';
+  }
+
+  function renderScoreboard() {
+    var symEmoji = function (type) { var s = SYMBOLS.filter(function(x){return x.type===type;})[0]; return s ? s.emoji : '❔'; };
+    el.scoreP1Avatar.textContent = symEmoji(state.player1.symbol);
+    el.scoreP2Avatar.textContent = symEmoji(state.player2.symbol);
+    el.scoreP1Name.textContent = state.player1.name;
+    el.scoreP2Name.textContent = state.player2.name;
+    el.scoreP1Num.textContent = (state.scores.player1 < 10 ? '0' : '') + state.scores.player1;
+    el.scoreP2Num.textContent = (state.scores.player2 < 10 ? '0' : '') + state.scores.player2;
+    el.scoreTiesNum.textContent = (state.scores.ties < 10 ? '0' : '') + state.scores.ties;
+    el.modePill.textContent = state.gameMode === 'vs-bot' ? ('🤖 Vs Bot (' + state.difficulty + ')') : '👭 Pass & Play';
+  }
+
+  function renderStatusBanner() {
+    var symEmoji = function (type) { var s = SYMBOLS.filter(function(x){return x.type===type;})[0]; return s ? s.emoji : ''; };
+    if (state.status === 'playing') {
+      var name = state.turn === 'player1' ? state.player1.name : state.player2.name;
+      var sym = state.turn === 'player1' ? state.player1.symbol : state.player2.symbol;
+      el.statusBanner.innerHTML = '<div class="status-pill"><span class="dot"></span><span>Tour: ' + name + ' ' + symEmoji(sym) + '</span></div>';
+    } else if (state.status === 'win') {
+      el.statusBanner.innerHTML = '<div class="status-result"><div class="title">🌸 ' + state.winnerName + ' won! 🌸</div><span class="sub">A magnificent match, darling!</span></div>';
+    } else if (state.status === 'draw') {
+      el.statusBanner.innerHTML = '<div class="status-result"><div class="title">Sweet little tie!</div><span class="sub">Two ribbons bound beautifully</span></div>';
+    }
+  }
+
+  function renderBoard() {
+    var symEmoji = function (type) { var s = SYMBOLS.filter(function(x){return x.type===type;})[0]; return s ? s.emoji : ''; };
+    el.board.innerHTML = '';
+    state.board.forEach(function (cell, idx) {
+      var btn = document.createElement('button');
+      btn.className = 'cell';
+      var isWin = state.winningLine && state.winningLine.indexOf(idx) !== -1;
+      if (isWin) btn.classList.add('win');
+      btn.textContent = cell ? symEmoji(cell) : '';
+      btn.disabled = cell !== null || state.status !== 'playing' || state.isBotThinking;
+      btn.onclick = function () { handleCellClick(idx); };
+      el.board.appendChild(btn);
+    });
+  }
+
+  function renderAll() {
+    applyTheme();
+    updateModeButtons();
+    if (state.status === 'menu') {
+      el.menuView.classList.remove('hidden');
+      el.playView.classList.add('hidden');
+      renderTokenRow(el.p1Tokens, 1);
+      renderTokenRow(el.p2Tokens, 2);
+    } else {
+      el.menuView.classList.add('hidden');
+      el.playView.classList.remove('hidden');
+      renderScoreboard();
+      renderStatusBanner();
+      renderBoard();
+      el.newMatchBtn.classList.toggle('hidden', state.status === 'playing');
+    }
+  }
+
+  // ---------- Confetti ----------
+  function launchConfetti() {
+    var pieces = ['🎀','💖','🌸','✨','👑'];
+    for (var i = 0; i < 40; i++) {
+      (function () {
+        var span = document.createElement('span');
+        span.className = 'confetti-piece';
+        span.textContent = pieces[Math.floor(Math.random() * pieces.length)];
+        span.style.left = (Math.random() * 100) + 'vw';
+        var duration = 3 + Math.random() * 3;
+        span.style.animationDuration = duration + 's';
+        span.style.fontSize = (14 + Math.random() * 16) + 'px';
+        document.body.appendChild(span);
+        setTimeout(function () { span.remove(); }, duration * 1000 + 200);
+      })();
+    }
+  }
+
+  // ---------- Mascot messages ----------
+  function reactStart() { mascot('Let the game begin, sweethearts! ' + state.player1.name + '\'s turn! ✨'); }
+  function reactP1Turn() { mascot('It is your turn, ' + state.player1.name + '! Where will you place your darling ' + state.player1.symbol + '? 💕'); }
+  function reactBotThinking() { mascot('Lulu is whispering secrets to the bot... Thinking very hard! 🌸🤔'); }
+  function reactWin(who) {
+    if (who === 'player1') mascot('Oh my goodness, ' + state.player1.name + ' won! You play with absolute beauty and grace! 🎀🎉💖');
+    else mascot(state.player2.name + ' won! Splendidly played, sweetheart! Don\'t be sad, try again! 🍰💕');
+  }
+  function reactDraw() { mascot('A darling tie! Like two elegant ribbons tied together perfectly! Let\'s play again! 🎀🩰'); }
+
+  // ---------- Game actions ----------
+  function handleStartGame() {
+    if (state.player1.symbol === state.player2.symbol) {
+      var fallback = SYMBOLS.filter(function (s) { return s.type !== state.player1.symbol; })[0];
+      if (fallback) state.player2.symbol = fallback.type;
+    }
+    state.player1.name = el.p1Name.value.trim() || 'Princess';
+    if (state.gameMode === 'local-2p') state.player2.name = el.p2Name.value.trim() || 'Angel';
+
+    state.board = Array(9).fill(null);
+    state.turn = 'player1';
+    state.winningLine = null;
+    state.winnerName = '';
+    state.status = 'playing';
+    playSparkle();
+    reactStart();
+    renderAll();
+    maybeBotTurn();
+  }
+
+  function handleResetRound() {
+    state.board = Array(9).fill(null);
+    state.turn = 'player1';
+    state.winningLine = null;
+    state.winnerName = '';
+    state.status = 'playing';
+    playReset();
+    reactStart();
+    renderAll();
+    maybeBotTurn();
+  }
+
+  function handleBackToMenu() {
+    state.status = 'menu';
+    mascot('Let\'s set up another cute game, princess! Choose your darlings! 🍓');
+    playReset();
+    renderAll();
+  }
+
+  function finishRound(nextBoard, winInfo) {
+    state.board = nextBoard;
+    if (winInfo) {
+      state.winningLine = winInfo.pattern;
+      var winnerIsP1 = winInfo.winner === state.player1.symbol;
+      state.winnerName = winnerIsP1 ? state.player1.name : state.player2.name;
+      state.status = 'win';
+      playWin();
+      reactWin(winnerIsP1 ? 'player1' : 'player2');
+      if (winnerIsP1) state.scores.player1++; else state.scores.player2++;
+      saveScores();
+      if (winnerIsP1) launchConfetti();
+    } else if (nextBoard.every(function (c) { return c !== null; })) {
+      state.status = 'draw';
+      playDraw();
+      reactDraw();
+      state.scores.ties++;
+      saveScores();
+    }
+  }
+
+  function handleCellClick(index) {
+    if (state.board[index] !== null || state.status !== 'playing' || state.isBotThinking) return;
+    var symbol = state.turn === 'player1' ? state.player1.symbol : state.player2.symbol;
+    var nextBoard = state.board.slice();
+    nextBoard[index] = symbol;
+    playClick();
+
+    var winInfo = checkWin(nextBoard);
+    if (winInfo || nextBoard.every(function (c) { return c !== null; })) {
+      finishRound(nextBoard, winInfo);
+      renderAll();
+      return;
+    }
+
+    state.board = nextBoard;
+    if (state.gameMode === 'local-2p') {
+      state.turn = state.turn === 'player1' ? 'player2' : 'player1';
+      var nextName = state.turn === 'player1' ? state.player1.name : state.player2.name;
+      mascot('Brilliant placement! Your move, sweet ' + nextName + '! 🌸');
+    } else {
+      state.turn = 'player2';
+    }
+    renderAll();
+    maybeBotTurn();
+  }
+
+  function maybeBotTurn() {
+    if (state.status !== 'playing' || state.gameMode !== 'vs-bot' || state.turn !== 'player2' || state.isBotThinking) return;
+    state.isBotThinking = true;
+    reactBotThinking();
+    renderAll();
+    setTimeout(function () {
+      var move = getBotMove(state.board, state.player2.symbol, state.player1.symbol, state.difficulty);
+      if (move !== -1) {
+        var nextBoard = state.board.slice();
+        nextBoard[move] = state.player2.symbol;
+        playClick();
+        var winInfo = checkWin(nextBoard);
+        if (winInfo || nextBoard.every(function (c) { return c !== null; })) {
+          finishRound(nextBoard, winInfo);
+        } else {
+          state.board = nextBoard;
+          state.turn = 'player1';
+          reactP1Turn();
+        }
+      }
+      state.isBotThinking = false;
+      renderAll();
+    }, 800);
+  }
+
+  // ---------- Wire up events ----------
+  document.querySelectorAll('.theme-dot').forEach(function (d) {
+    d.onclick = function () { state.theme = d.dataset.theme; playClick(); applyTheme(); };
+  });
+  el.modeBotBtn.onclick = function () { state.gameMode = 'vs-bot'; state.player2.name = 'Cupid Bot'; el.p2Name.value = 'Cupid Bot'; playClick(); renderAll(); };
+  el.modeLocalBtn.onclick = function () { state.gameMode = 'local-2p'; state.player2.name = 'Angel Friend'; el.p2Name.value = 'Angel Friend'; playClick(); renderAll(); };
+  document.querySelectorAll('[data-diff]').forEach(function (btn) {
+    btn.onclick = function () {
+      state.difficulty = btn.dataset.diff;
+      playClick();
+      document.querySelectorAll('[data-diff]').forEach(function (b) { b.classList.toggle('active', b === btn); });
+    };
+  });
+  el.startBtn.onclick = handleStartGame;
+  el.backBtn.onclick = handleBackToMenu;
+  el.resetRoundBtn.onclick = handleResetRound;
+  el.newMatchBtn.onclick = handleBackToMenu;
+  el.soundToggle.onclick = function () {
+    state.muted = !state.muted;
+    el.soundToggle.textContent = state.muted ? '🔇' : '🔊';
+    if (!state.muted) setTimeout(playClick, 50);
+  };
+  el.resetScoresBtn.onclick = function () {
+    state.scores = { player1: 0, player2: 0, ties: 0 };
+    saveScores();
+    playReset();
+    mascot('Scores have been cleared, sweet angel! Back to a fresh start! 🎀');
+    renderScoreboard();
+  };
+
+  // ---------- Init ----------
+  loadScores();
+  applyTheme();
+  renderAll();
+})();
+</script>
+</body>
+</html>
